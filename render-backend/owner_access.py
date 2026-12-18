@@ -15,7 +15,7 @@ def install(app):
     def login(data: dict, response: Response):
         response.headers['Cache-Control'] = 'no-store'
         password = os.environ.get('HKE_OWNER_PASSWORD', '')
-        if len(password) < 16:
+        if len(password) < 8:
             raise HTTPException(503, 'Owner sign-in is not configured')
         now = time.monotonic()
         with lock:
