@@ -12,3 +12,6 @@ requests
 razorpay
 twilio
 passlib[bcrypt]
+
+pywebpush
+cryptography

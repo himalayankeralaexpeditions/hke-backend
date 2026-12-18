@@ -1,0 +1,15 @@
+--- a/main.py
++++ b/main.py
+@@ -3025,0 +3026,6 @@
++from owner_api import register as register_owner
++from owner_access import install as install_owner_access
++from capture_jobs import register_checks
++owner_notify=register_owner(app,get_mongo_db,install_owner_access(app),run_in_background)
++queue_capture=register_checks(app,get_mongo_db,rz_client,owner_notify)
++
+@@ -3529,0 +3536 @@
++    owner_notify("enquiry",secrets.token_hex(16),data.get("destination"),str(data.get("travellers") or "?")+" travellers",str(data.get("startDate") or "Flexible dates"),data.get("phone"))
+@@ -3898,0 +3906 @@
++    owner_notify("payment",booking_id+"|"+payload.razorpay_payment_id,"Payment signature verified",booking_id,"Capture checked separately")
+@@ -4079,0 +4088 @@
++    queue_capture(booking_id,safe_str(payment.get("razorpayPaymentId")))
