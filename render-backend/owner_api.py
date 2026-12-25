@@ -36,11 +36,13 @@ def register(app,db,authenticate,background):
             if getattr(getattr(err,'response',None),'status_code',0) in (404,410):
                 db()['owner_devices'].delete_one({'_id':doc['_id']})
             raise
-    def emit(kind,ref,title,note='',detail='',phone=''):
+    def emit(kind,ref,title,note='',detail='',phone='',customer='',start='',end=''):
         if kind not in ('enquiry','payment','booking') or not ref:raise ValueError('Missing event id or unknown kind')
         row=dict(id=digest(kind+'|'+str(ref)),kind=kind,at=int(time.time()*1000),read=False,
                  title=str(title or 'Trip request')[:255],note=str(note)[:160],detail=str(detail)[:2400],
                  phone=re.sub('[^0-9]','',str(phone or ''))[:15])
+        if kind=='enquiry':
+            row.update(customer=str(customer or '')[:100],start=str(start or '')[:10],end=str(end or '')[:10],stage='New')
         result=db()['owner_events'].update_one({'_id':row['id']},{'$setOnInsert':row},upsert=True)
         if result.upserted_id is None:return
         background('owner_delivery',deliver_all,kind)
@@ -115,10 +117,12 @@ def register(app,db,authenticate,background):
         ref=digest('planner|'+nonce+'|'+phone+'|'+name+'|'+title+'|'+summary)
         code='HKE-'+ref[:12].upper()
         try:
-            emit('enquiry',ref,title,name+' · '+code,'Website · Callback requested\n'+summary,phone)
+            emit('enquiry',ref,title,name+' · '+code,'Website · Callback requested\n'+summary,phone,name)
         except Exception:
             raise HTTPException(503,'Unable to confirm submission') from None
         return {'ok':True,'reference':code}
+    from owner_leads import install_leads
+    install_leads(app,db,owner,deliver_all)
     app.mount('/owner',StaticFiles(directory=str(Path(__file__).parent/'app'),html=True),name='hke-owner')
     return notify
 

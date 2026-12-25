@@ -1,6 +1,6 @@
 self.addEventListener('push',event=>{
  const type=event.data?event.data.text():'';
- const message={enquiry:'New enquiry',booking:'Booking confirmed',payment:'Payment signature verified',test:'Notifications are on'}[type]||'New activity';
+ const message={followup:'Enquiry follow-up due',enquiry:'New enquiry',booking:'Booking confirmed',payment:'Payment signature verified',test:'Notifications are on'}[type]||'New activity';
  event.waitUntil(self.registration.showNotification('HKE Business Manager',{body:message+' · Open to review',icon:'./icon.png'}))
 });
 self.addEventListener('notificationclick',event=>{

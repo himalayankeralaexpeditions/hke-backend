@@ -20,12 +20,12 @@ queue_capture = register_checks(app, get_mongo_db, rz_client, notify)
 
 def contact(data):
     notify("enquiry", secrets.token_hex(16), data.get("destination") or "Website enquiry",
-           data.get("name") or "Contact request", data.get("message",""), data.get("phone",""))
+           data.get("name") or "Contact request", data.get("message",""), data.get("phone",""),data.get("name",""),data.get("startDate",""),data.get("endDate",""))
 
 def itinerary(data):
     notify("enquiry", secrets.token_hex(16), data.get("destination") or "Trip planner",
            str(data.get("travellers") or "?")+" travellers", data.get("startDate") or "Flexible dates",
-           data.get("phone",""))
+           data.get("phone",""),data.get("name",""),data.get("startDate",""),data.get("endDate",""))
 
 def change(data):
     notify("enquiry", secrets.token_hex(16), "Itinerary change",
@@ -34,7 +34,7 @@ def change(data):
 def adventure(data):
     customer = data.get("customer") or {}
     notify("enquiry", secrets.token_hex(16), customer.get("destination") or "Adventure enquiry",
-           customer.get("name",""), customer.get("startDate",""), customer.get("phone",""))
+           customer.get("name",""), customer.get("startDate",""), customer.get("phone",""),customer.get("name",""),customer.get("startDate",""),customer.get("endDate",""))
 
 def verified(data):
     order, payment = data.get("razorpay_order_id"), data.get("razorpay_payment_id")
