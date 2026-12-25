@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#073b60"><meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>HKE Business Manager · Owner alerts</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#073b60"><meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>HKE Business Manager · Device alerts</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#102e46;font:15px/1.45 Arial,sans-serif}main{max-width:1030px;margin:auto;padding:22px 5%}header{background:#073b60;color:white;padding:10px 0 32px}section{max-width:1030px;padding:0 5%;margin:auto}button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;font-weight:600;text-decoration:none}button{border:0;background:transparent;border-radius:12px;padding:11px 12px;font-size:14px}.flex{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;font-size:17px;font-weight:bold}img{background:white;border-radius:12px;margin-right:10px;width:42px}small{display:block;font-size:12px;font-weight:400;color:#537082}.brand small{color:#b8d7e9}.orange{background:#ff985e;color:#0a2944}.solid{background:#073b60;color:white}.light{background:#e0f5f0;color:#00604e}.box,dialog{background:white;border:1px solid #deeaee;border-radius:19px;padding:20px;box-shadow:0 4px 15px #002c4510}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-.8px}h2{font-size:20px}p{margin:10px 0;color:#466275}.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 0;margin:-46px 0 18px}.stats button{border-radius:0;padding:0 2px;font-size:13px;font-weight:400}.stats button+button{border-left:1px solid #ddd}.stats b{font-size:29px;display:block;color:#073b60}.stats button:first-child b{color:#00796b}.bar{margin:24px 0 12px}.bar button{font-size:13px;color:#006f65;padding:8px 1px}.notice{padding:14px 15px;background:#e1f4f1;border-radius:15px;color:#005e54}.notice small{color:#235d5c;max-width:550px}.notice button{margin-left:10px;flex:none}.tabs{display:flex;justify-content:space-between;margin-bottom:12px}.tabs button{flex:auto;padding:9px 4px;font-size:13px}.tabs .active{background:#073b60;color:white}#feed{padding:0 15px}.item{width:100%;display:flex;align-items:center;text-align:left;font-weight:400;padding:16px 0;border-radius:0}.item+.item{border-top:1px solid #e4ecef}.item b{display:block;font-size:16px;margin:3px 0;overflow-wrap:anywhere}.badge{color:#006c65;font-weight:bold;font-size:11px;letter-spacing:.6px;text-transform:uppercase}.booking{color:#9e4815}.payment{color:#5343a1}.time{margin-left:auto;align-self:flex-start;text-align:right;padding-left:6px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:#fa7237;margin:6px 3px 0 auto;display:block}#signin,dialog{width:92%;max-width:415px;color:#102e46}#signin{margin:8vh auto}input{padding:12px;width:100%;background:#f3f7fa;border:1px solid #dbe5ea;border-radius:10px;margin:4px 0 16px;font-size:16px}dialog::backdrop{background:#052038a8}dialog a{display:inline-block;padding:12px;border-radius:12px;margin-right:8px}#status{font-size:14px;overflow-wrap:anywhere}#status:empty{margin:0}#text{white-space:pre-line;overflow-wrap:anywhere}#heading{margin:24px 0 19px}#preview{color:#ffba83;letter-spacing:1px;font-size:11px;font-weight:bold}#signout{border:1px solid #ffffff60}#misc{margin:15px 0;text-align:center}#misc button{font-size:13px;color:#426278}button:disabled{opacity:.5;cursor:wait}[hidden]{display:none!important}
 @media(min-width:760px){.tabs{max-width:500px}.item b{font-size:18px}.stats{padding:22px}.notice{padding:20px}.item{padding:18px 10px}header{padding-top:20px}#heading{margin-top:36px}h1{font-size:36px}}
@@ -22,7 +22,7 @@ function node(tag,s,cl=''){const el=document.createElement(tag);el.textContent=s
 function button(s,fn,cl=''){const el=node('button',s,cl);el.onclick=fn;return el}
 function popup(title,body){$('subject').textContent=title;$('text').textContent=body;$('links').innerHTML='';$('popup').showModal()}
 $('close').onclick=()=>$('popup').close();
-function lock(){generation++;token='';rows=[];$('board').hidden=$('signout').hidden=$('heading').hidden=true;$('signin').hidden=false;$('feed').innerHTML='';$('links').innerHTML='';$('text').textContent='';$('subject').textContent='';$('popup').close();$('signin').reset()}
+function lock(){generation++;localAlerts=false;seen.clear();$('notifyTitle').textContent='Device alerts';$('hint').textContent='Get alerts for enquiries, bookings and payments.';$('notify').textContent='Enable';token='';rows=[];$('board').hidden=$('signout').hidden=$('heading').hidden=true;$('signin').hidden=false;$('feed').innerHTML='';$('links').innerHTML='';$('text').textContent='';$('subject').textContent='';$('popup').close();$('signin').reset()}
 async function api(path,body){
  if(demo)throw Error('Sample mode');
  const r=await fetch('/api/admin/'+path,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
@@ -59,7 +59,43 @@ async function openEvent(x){
  if(!x.read)await mark([x])
 }
 function sample(){return [['enquiry','Kerala Premium Holiday','2 travellers · 8 days','Requested a houseboat stay and candlelight dinner.'],['booking','Kashmir Delight','6 travellers · 3 rooms','Example booking · 6 days and 5 nights.'],['payment','Kashmir Delight','Advance · ₹20,399','Signature verified. Check payment capture before reconciling.'],['enquiry','South India Christmas Adventure','2 travellers · 16 days','Kochi round trip via Ooty, Mysore, Wayanad and Calicut.'],['booking','Manali Mountain Escape','2 travellers · 1 room','Example booking.']].map(([kind,title,note,detail],i)=>({kind,title,note,detail,id:String(i),at:Date.now()-(i*11+2)*60000,read:i>2}))}
-async function refresh(){const g=generation;if(!demo&&!token)return;const result=demo?rows:(await api('owner/events')).items;if(g!==generation)return;rows=result;render()}
+let localAlerts=false;
+const seen=new Set();
+async function refresh(){
+ const g=generation;if(!demo&&!token)return;
+ const result=demo?rows:(await api('owner/events')).items;
+ if(g!==generation)return;
+ const fresh=localAlerts?result.filter(x=>!x.read&&!seen.has(x.id)):[];
+ rows=result;render();
+ if(!localAlerts)return;
+ for(const x of result)seen.add(x.id);
+ if(fresh.length){
+  try{
+   await registration.showNotification('HKE Business Manager',{body:fresh.length===1?({enquiry:'New enquiry',booking:'Booking confirmed',payment:'Payment update'}[fresh[0].kind]||'New activity'):fresh.length+' new updates',icon:'./icon.png'})
+  }catch{
+   localAlerts=false;$('notifyTitle').textContent='Alerts paused';$('hint').textContent='Check notification permissions and retry.'
+  }
+ }
+}
+function subscriptionData(sub){
+ const value=sub.toJSON();
+ const keys={...value.keys};
+ for(const name of ['auth','p256dh']){
+  const bytes=sub.getKey?.(name);
+  if(bytes)keys[name]=btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+ }
+ return {endpoint:sub.endpoint||value.endpoint,keys}
+}
+async function useOpenAlerts(g,sub){
+ const host=new URL(sub.endpoint).hostname;
+ const label=host==='fcm.googleapis.com'?'FCM':host.endsWith('.notify.windows.com')?'Windows':host==='web.push.apple.com'?'Apple':host==='updates.push.services.mozilla.com'?'Firefox':'other provider';
+ await registration.showNotification('HKE Business Manager',{body:'Dashboard test · Keep the dashboard open for alerts.',icon:'./icon.png'});
+ if(g!==generation)return;
+ seen.clear();rows.forEach(x=>seen.add(x.id));localAlerts=true;
+ $('notifyTitle').textContent='Dashboard alerts only';
+ $('hint').textContent='Keep this page open and signed in. Background alerts unavailable ('+label+' 400).';
+ $('notify').textContent='Retry'
+}
 async function start(){
  $('signin').hidden=true;$('heading').hidden=$('board').hidden=false;$('signout').hidden=demo;$('preview').textContent=demo?'Preview':'LATEST 100 UPDATES';
  if(demo){rows=sample();$('notifyTitle').textContent='Try a notification';$('hint').textContent='Simulate a new enquiry on this screen.';$('notify').textContent='Test alert';$('refresh').textContent='Reset preview'}
@@ -91,11 +127,16 @@ $('notify').onclick=run(async()=>{
    if(g!==generation)return;
    sub=sub||await manager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
    if(g!==generation)return;
-   try{await api('owner/subscribe',sub.toJSON());break}
-   catch(e){if(e.status!==410||attempt||g!==generation)throw e;await sub.unsubscribe();sub=null}
+   try{await api('owner/subscribe',subscriptionData(sub));break}
+   catch(e){
+    if(g!==generation)return;
+    if(e.status===400&&attempt){await useOpenAlerts(g,sub);return}
+    if(attempt||![400,410].includes(e.status))throw e;
+    await sub.unsubscribe();sub=null
+   }
   }
   if(g!==generation)return;
-  title.textContent='Device registered';hint.textContent='Check for the test notification.';btn.textContent='Retest'
+  localAlerts=false;seen.clear();title.textContent='Device registered';hint.textContent='Check for the test notification.';btn.textContent='Retest'
  }catch(e){
   if(g!==generation)throw e;
   title.textContent='Notifications unconfirmed';btn.textContent='Retry';
@@ -113,6 +154,6 @@ if(demo){
  $('notify').before(group);group.append($('notify'),extra);
 }else{
  if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(r=>registration=r).catch(()=>{$('hint').textContent='Notification setup unavailable.'});navigator.serviceWorker.addEventListener('message',run(refresh))}
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(refresh)()});setInterval(()=>{if(!document.hidden)run(refresh)()},60000)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(refresh)()});setInterval(()=>{if(localAlerts||!document.hidden)run(refresh)()},60000)
 }
 </script></html>
