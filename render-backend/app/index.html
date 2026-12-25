@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#073b60"><meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>HKE Business Manager</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#073b60"><meta name="robots" content="noindex"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>HKE Business Manager · Owner alerts</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#102e46;font:15px/1.45 Arial,sans-serif}main{max-width:1030px;margin:auto;padding:22px 5%}header{background:#073b60;color:white;padding:10px 0 32px}section{max-width:1030px;padding:0 5%;margin:auto}button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;font-weight:600;text-decoration:none}button{border:0;background:transparent;border-radius:12px;padding:11px 12px;font-size:14px}.flex{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;font-size:17px;font-weight:bold}img{background:white;border-radius:12px;margin-right:10px;width:42px}small{display:block;font-size:12px;font-weight:400;color:#537082}.brand small{color:#b8d7e9}.orange{background:#ff985e;color:#0a2944}.solid{background:#073b60;color:white}.light{background:#e0f5f0;color:#00604e}.box,dialog{background:white;border:1px solid #deeaee;border-radius:19px;padding:20px;box-shadow:0 4px 15px #002c4510}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-.8px}h2{font-size:20px}p{margin:10px 0;color:#466275}.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 0;margin:-46px 0 18px}.stats button{border-radius:0;padding:0 2px;font-size:13px;font-weight:400}.stats button+button{border-left:1px solid #ddd}.stats b{font-size:29px;display:block;color:#073b60}.stats button:first-child b{color:#00796b}.bar{margin:24px 0 12px}.bar button{font-size:13px;color:#006f65;padding:8px 1px}.notice{padding:14px 15px;background:#e1f4f1;border-radius:15px;color:#005e54}.notice small{color:#235d5c;max-width:550px}.notice button{margin-left:10px;flex:none}.tabs{display:flex;justify-content:space-between;margin-bottom:12px}.tabs button{flex:auto;padding:9px 4px;font-size:13px}.tabs .active{background:#073b60;color:white}#feed{padding:0 15px}.item{width:100%;display:flex;align-items:center;text-align:left;font-weight:400;padding:16px 0;border-radius:0}.item+.item{border-top:1px solid #e4ecef}.item b{display:block;font-size:16px;margin:3px 0;overflow-wrap:anywhere}.badge{color:#006c65;font-weight:bold;font-size:11px;letter-spacing:.6px;text-transform:uppercase}.booking{color:#9e4815}.payment{color:#5343a1}.time{margin-left:auto;align-self:flex-start;text-align:right;padding-left:6px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:#fa7237;margin:6px 3px 0 auto;display:block}#signin,dialog{width:92%;max-width:415px;color:#102e46}#signin{margin:8vh auto}input{padding:12px;width:100%;background:#f3f7fa;border:1px solid #dbe5ea;border-radius:10px;margin:4px 0 16px;font-size:16px}dialog::backdrop{background:#052038a8}dialog a{display:inline-block;padding:12px;border-radius:12px;margin-right:8px}#status{font-size:14px;overflow-wrap:anywhere}#status:empty{margin:0}#text{white-space:pre-line;overflow-wrap:anywhere}#heading{margin:24px 0 19px}#preview{color:#ffba83;letter-spacing:1px;font-size:11px;font-weight:bold}#signout{border:1px solid #ffffff60}#misc{margin:15px 0;text-align:center}#misc button{font-size:13px;color:#426278}button:disabled{opacity:.5;cursor:wait}[hidden]{display:none!important}
 @media(min-width:760px){.tabs{max-width:500px}.item b{font-size:18px}.stats{padding:22px}.notice{padding:20px}.item{padding:18px 10px}header{padding-top:20px}#heading{margin-top:36px}h1{font-size:36px}}
@@ -27,6 +27,11 @@ async function api(path,body){
  if(demo)throw Error('Sample mode');
  const r=await fetch('/api/admin/'+path,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
  if(r.status===401&&token){lock();throw Error('Sign in again to refresh your inbox.')}
+ if(!r.ok&&path==='owner/key')throw Error('Notification setup is unavailable (key '+r.status+'). Retry in a minute.');
+ if(!r.ok&&path==='owner/subscribe'){
+  const msg={400:'This browser registration is unsupported. Try Chrome or Safari on iPhone.',410:'Registration expired. Please retry.',502:'The notification service rejected the request.',503:'The test alert could not be sent. Retry in a minute.'};
+  throw Object.assign(Error((msg[r.status]||'Could not save this device.')+' (alerts '+r.status+')'),{status:r.status})
+ }
  if(!r.ok)throw Error(path==='owner/login'?(r.status===503?'Owner sign-in is awaiting setup.':r.status===429?'Try again in one minute.':'Check your password.'):'Could not update the dashboard. Try again.');
  const j=await r.json();if(!j.ok)throw Error('Request failed.');return j
 }
@@ -66,13 +71,36 @@ $('read').onclick=run(()=>mark(rows.filter(x=>!x.read)));
 $('install').onclick=()=>popup('Install HKE Business','Android — In Chrome, open the menu and select Add to Home screen or Install app.\n\niPhone — In Safari, use Share → Add to Home Screen. Open the installed app to enable alerts.\n\nWindows — Install from the browser address bar or Apps menu.\n\n'+(demo?'This sample file is for review. Installation requires the hosted HTTPS app.':'Enable alerts separately on each device.'));
 $('notify').onclick=run(async()=>{
  if(demo){rows.unshift({kind:'enquiry',title:'Winter Spiti',note:'2 travellers · Sample request',detail:'Flexible dates',at:Date.now(),read:false,id:String(rows.length)});choose('all');popup('HKE Business Manager','New enquiry · Open to review\n\nSample only. No system notification sent.');return}
- if(!('Notification'in window)||!('PushManager'in window)||!registration)throw Error('Install the app and open it from the Home Screen. Check notification support.');
- if(await Notification.requestPermission()!=='granted')throw Error('Notifications are off. Allow them in device settings.');
- const reg=await navigator.serviceWorker.ready;
- const key=(await api('owner/key')).key;
- const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
- const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
- await api('owner/subscribe',sub.toJSON());$('notifyTitle').textContent='Device registered';$('hint').textContent='Check for the test notification.';$('notify').textContent='Retest'
+ const btn=$('notify'), hint=$('hint'), title=$('notifyTitle'), g=generation;
+ btn.disabled=true;hint.textContent='Testing notifications…';
+ try{
+  if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator))throw Error('Open in Chrome or use the installed Home Screen app on iPhone.');
+  if(await Notification.requestPermission()!=='granted')throw Error('Allow notifications in your browser settings and retry.');
+  if(!registration)throw Error('Notification setup is still loading. Refresh and retry.');
+  const reg=await navigator.serviceWorker.ready;
+  const key=(await api('owner/key')).key;
+  const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
+  const manager=reg.pushManager;
+  let sub=await manager.getSubscription();
+  const old=sub?.options?.applicationServerKey;
+  if(g!==generation)return;
+  if(sub&&((old&&(old.byteLength!==bytes.length||new Uint8Array(old).some((v,i)=>bytes[i]!==v)))||(sub.expirationTime&&sub.expirationTime<=Date.now()))){
+   await sub.unsubscribe();sub=null
+  }
+  for(let attempt=0;attempt<2;attempt++){
+   if(g!==generation)return;
+   sub=sub||await manager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+   if(g!==generation)return;
+   try{await api('owner/subscribe',sub.toJSON());break}
+   catch(e){if(e.status!==410||attempt||g!==generation)throw e;await sub.unsubscribe();sub=null}
+  }
+  if(g!==generation)return;
+  title.textContent='Device registered';hint.textContent='Check for the test notification.';btn.textContent='Retest'
+ }catch(e){
+  if(g!==generation)throw e;
+  title.textContent='Notifications unconfirmed';btn.textContent='Retry';
+  hint.textContent=e.name==='Error'?e.message:'Browser registration failed ('+e.name+'). Check your connection and notification settings.'
+ }finally{btn.disabled=false}
 });
 $('signout').onclick=run(async()=>{try{if(registration){const s=await registration.pushManager.getSubscription();if(s)await s.unsubscribe()}}finally{try{await api('owner/logout',{})}finally{lock();location.reload()}}});
 if(demo){

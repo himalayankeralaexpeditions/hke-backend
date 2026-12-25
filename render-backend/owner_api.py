@@ -12,7 +12,7 @@ def digest(s): return hashlib.sha256(s.encode()).hexdigest()
 def allowed(endpoint):
     try:
         u=urlsplit(endpoint)
-        return (u.scheme=='https' and u.netloc in {'fcm.googleapis.com','web.push.apple.com','updates.push.services.mozilla.com'} and u.path.startswith('/') and len(u.path)>1 and not u.fragment and endpoint.isascii() and all(32<ord(c)<127 and ord(c)!=92 for c in endpoint))
+        return (u.scheme=='https' and (u.netloc in {'fcm.googleapis.com','web.push.apple.com','updates.push.services.mozilla.com'} or (re.fullmatch(r'wns[0-9]*-[a-z0-9-]+\.notify\.windows\.com',u.netloc) is not None and u.path=='/w/' and u.query.startswith('token='))) and u.path.startswith('/') and len(u.path)>1 and not u.fragment and endpoint.isascii() and all(32<ord(c)<127 and ord(c)!=92 for c in endpoint))
     except ValueError:return False
 
 def register(app,db,authenticate,background):
@@ -77,7 +77,14 @@ def register(app,db,authenticate,background):
             raise HTTPException(400,'Invalid subscription')
         doc={'_id':digest(url),'sub':{'endpoint':url,'keys':{k:keys[k] for k in ['auth','p256dh']}}}
         try:deliver(doc,'test')
-        except Exception:raise HTTPException(503,'Test push failed') from None
+        except Exception as exc:
+            status=getattr(getattr(exc,'response',None),'status_code',None)
+            log.warning('Owner test push failed: %s status=%s', type(exc).__name__, status)
+            if status in (404,410):
+                raise HTTPException(410,'Subscription expired') from None
+            if status in (401,403):
+                raise HTTPException(502,'Push authorization failed') from None
+            raise HTTPException(503,'Test push failed') from None
         db()['owner_devices'].replace_one({'_id':doc['_id']},doc,upsert=True)
         return {'ok':True}
     from threading import Lock
